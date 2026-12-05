@@ -1,4 +1,5 @@
 #include <cassert>
+#include <stdexcept>
 
 #include <toppra/constraint.hpp>
 
@@ -19,6 +20,13 @@ void LinearConstraint::discretizationType (DiscretizationType type)
 {
   // I don't think the check done in Python is useful in C++.
   m_discretizationType = type;
+}
+
+void LinearConstraint::exactNorm (bool exact)
+{
+  if (exact && !hasNormBound())
+    throw std::logic_error("This constraint is not a norm bound.");
+  m_exactNorm = exact;
 }
 
 /// \cond INTERNAL

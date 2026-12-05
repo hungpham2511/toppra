@@ -98,6 +98,46 @@ class LinearConstraint {
       return m_hasXbounds;
     }
 
+    /** Whether this constraint is a norm bound
+     * \f[ \| \mathbf a_i u + \mathbf b_i x + \mathbf c_i \|_2 \leq r, \f]
+     * of which \f$ \mathbf F_i v \leq \mathbf g_i \f$ is a polygonal (or
+     * polyhedral) approximation. The bound \f$ r \f$ is \ref normBound.
+     * */
+    bool hasNormBound () const
+    {
+      return m_normBound > 0;
+    }
+
+    /** The bound \f$ r \f$ on \f$ \| v \|_2 \f$, or zero if this constraint
+     * is not a norm bound.
+     * */
+    value_type normBound () const
+    {
+      return m_normBound;
+    }
+
+    /** Whether solvers should enforce the norm bound exactly.
+     * \sa exactNorm(bool)
+     * */
+    bool exactNorm () const
+    {
+      return m_exactNorm;
+    }
+
+    /** Ask solvers to enforce the norm bound exactly instead of its polygonal
+     * approximation \f$ \mathbf F_i v \leq \mathbf g_i \f$.
+     *
+     * A solver that supports it (solver::Seidel) uses the rows of
+     * \f$ \mathbf F_i \f$ as an outer polygon,
+     * \f$ \mathbf F_{i,k} v \leq r \| \mathbf F_{i,k} \| \f$, and refines it
+     * where it matters: by the roots of a scalar quadratic when \f$ x \f$ is
+     * fixed (the forward pass), and by cutting planes otherwise. Other solvers
+     * use \f$ \mathbf F_i v \leq \mathbf g_i \f$ unchanged.
+     *
+     * \throw std::logic_error if the constraint is not a norm bound.
+     * */
+    void exactNorm (bool exact);
+
     /**
      * \param N number of gripoints (i.e. the number of intervals + 1)
      * */
@@ -161,6 +201,12 @@ class LinearConstraint {
     Eigen::Index m_k, m_m;
     DiscretizationType m_discretizationType;
     bool m_constantF, m_hasUbounds, m_hasXbounds;
+
+    /// The bound \f$ r \f$ of \ref hasNormBound. Derived classes that are a
+    /// norm bound set it to a positive value.
+    value_type m_normBound = 0;
+    /// \copydoc exactNorm() const
+    bool m_exactNorm = false;
 }; // class LinearConstraint
 
 /// \brief write a LinearConstraint to an output stream

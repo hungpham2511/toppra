@@ -52,6 +52,11 @@ factorization of the quadratic form \f$ ||a_s x + v_s u||_S^2 \f$: on straight
 segments that form is singular and its factor would divide round-off by
 round-off.
 
+The constraint is a norm bound, \f$ ||w|| \leq 1 \f$ (see
+LinearConstraint::hasNormBound). With LinearConstraint::exactNorm set, a solver
+that supports it enforces the disc itself rather than the polygon, so that mixed
+accelerations get the full limit too.
+
 Since the matrix \f$ F \f$ and the vector \f$ g \f$ do not depend on the limit,
 they are constant along the path also when the limit varies. To use a varying
 limit or selection matrix, derive the class and set \ref m_limit and \ref m_S in
@@ -82,6 +87,7 @@ class CartesianAccelerationNorm : public LinearConstraint {
       , m_limit (limit)
       , m_S (S)
     {
+      m_normBound = 1;
       check(sides);
     }
 
@@ -96,6 +102,7 @@ class CartesianAccelerationNorm : public LinearConstraint {
       , m_limit (1.)
       , m_S (Matrix::Identity(6,6))
     {
+      m_normBound = 1;
       check(sides);
     }
 

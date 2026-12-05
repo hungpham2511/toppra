@@ -14,7 +14,8 @@ std::ostream& CartesianAccelerationNorm::print (std::ostream& os) const
   os << "CartesianAccelerationNorm\n";
   return LinearConstraint::print(os) <<
     "    Acceleration norm limit: " << m_limit << "\n"
-    "    Polygon sides: " << nbSides() << "\n";
+    "    Polygon sides: " << nbSides() << "\n"
+    "    Exact norm: " << (exactNorm() ? "yes" : "no") << "\n";
 }
 
 void CartesianAccelerationNorm::check (int sides)

@@ -33,6 +33,7 @@ set(TEST_SOURCES
   test_issue_198.cpp
   test_degenerate_stages.cpp
   test_cartesian_acceleration_norm.cpp
+  test_exact_norm.cpp
   )
 
 add_executable(all_tests ${TEST_SOURCES})

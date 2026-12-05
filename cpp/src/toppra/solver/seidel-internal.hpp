@@ -176,13 +176,13 @@ Parameters
 \param index_map A view to a pre-allocated integer array, to map from
     [1,...,nrows] to the considered entries. This array is created
     to avoid the cost of initializing a new array.
-\param A_1d A view to an initialized array. This array is created to avoid
+\param A_1d A view to an initialized array, of at least A.rows() + 4 rows. This array is created to avoid
     the cost of initializing a new array.
 
 \return A LpSol instance that contains the ouput. When LpSol.feasible is false,
         other fields are not meaningful.
 **/
-LpSol solve_lp2d(const RowVector2& v, const MatrixX3& A,
+LpSol solve_lp2d(const RowVector2& v, const Eigen::Ref<const MatrixX3>& A,
     const Vector2& low, const Vector2& high,
     MatrixX2& A_1d);
 

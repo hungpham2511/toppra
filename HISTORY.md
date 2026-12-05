@@ -3,6 +3,7 @@
 ## Unreleased
 
 - [cpp] Add CartesianAccelerationNorm, a limit on the acceleration norm of a frame along the path
+- [cpp] Seidel: optionally enforce norm constraints exactly, by a scalar quadratic with x fixed and cutting planes otherwise
 
 ## 0.6.11 (November 2 2026)
 
