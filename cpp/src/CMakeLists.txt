@@ -6,6 +6,7 @@ set(SOURCE_FILES
   toppra/constraint/linear_joint_acceleration.cpp
   toppra/constraint/joint_torque.cpp
   toppra/constraint/cartesian_velocity_norm.cpp
+  toppra/constraint/cartesian_acceleration_norm.cpp
 
   toppra/solver.cpp
   toppra/solver/seidel.cpp
@@ -85,6 +86,7 @@ install(FILES
   toppra/constraint/linear_joint_acceleration.hpp
   toppra/constraint/joint_torque.hpp
   toppra/constraint/cartesian_velocity_norm.hpp
+  toppra/constraint/cartesian_acceleration_norm.hpp
   DESTINATION include/toppra/constraint)
 install(FILES
   toppra/geometric_path/piecewise_poly_path.hpp
