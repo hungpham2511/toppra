@@ -109,7 +109,7 @@ jobs:
       matrix:
         # Linux x86_64 and arm64, macOS arm64 and x86_64, Windows x64: pip then installs a wheel on all of them
         # instead of compiling (or, since 0.6.6, finding nothing newer than 0.6.3 to compile).
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-14, macos-15-intel, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-latest]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags')
     steps:
       - uses: actions/checkout@v5
