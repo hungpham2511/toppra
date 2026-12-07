@@ -1,0 +1,4 @@
+# Built from this folder, the sdist needs its own manifest: without it, `python -m build --sdist` leaves out VERSION
+# and requirements.txt (which setup.py reads) and the Cython sources, and that sdist can't install.
+include VERSION requirements.txt
+recursive-include toppra *.pyx *.pxd
