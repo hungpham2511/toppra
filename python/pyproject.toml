@@ -2,3 +2,17 @@
 requires = ["setuptools", "wheel", "Cython", "numpy"]
 build-backend = "setuptools.build_meta"
 
+
+[tool.cibuildwheel]
+# Every wheel is installed and smoke-tested before upload: both compiled extensions load, and a small
+# TOPP-RA problem solves with the Cython solver wrapper.
+test-command = """python -c "import numpy as np, toppra as ta, toppra.constraint as cs, toppra.algorithm as algo; \
+path = ta.SplineInterpolator(np.linspace(0, 1, 5), np.random.default_rng(0).random((5, 6))); \
+cons = [cs.JointVelocityConstraint(np.ones((6, 2)) * [-1, 1]), \
+        cs.JointAccelerationConstraint(np.ones((6, 2)) * [-2, 2])]; \
+traj = algo.TOPPRA(cons, path, solver_wrapper='seidel').compute_trajectory(0, 0); \
+assert traj is not None and traj.duration > 0, 'TOPP-RA failed'; \
+import importlib.metadata as md; print('toppra', md.version('toppra'), 'ok, duration', round(traj.duration, 3))"
+"""
+# 64-bit only: the same targets as the wheels published since 0.6.9 (no i686), plus no 32-bit Windows.
+skip = ["*-win32", "*_i686"]
