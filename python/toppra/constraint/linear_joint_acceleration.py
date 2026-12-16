@@ -105,27 +105,54 @@ class JointAccelerationConstraint(LinearConstraint):
 
 
 class JointAccelerationConstraintVarying(LinearConstraint):
-    """A Joint acceleration Constraint class.
+    """A joint acceleration constraint whose limits vary along the path.
 
-    This class handle acceleration constraints that vary along the path.
+    The limits at gridpoint :math:`s_i` are given by ``alim_func(s_i)``.
+    Apart from that, this constraint is identical to
+    :class:`JointAccelerationConstraint`.
 
     Parameters
     ----------
     alim_func: (float) -> np.ndarray
-        A function that receives a scalar (float) and produce an array
-        with shape (dof, 2). The lower and upper acceleration bounds of
-        the j-th joint are given by out[j, 0] and out[j, 1]
-        respectively.
+        A function that receives the path parameter :math:`s` (a
+        float) and returns the acceleration limits at :math:`s`: an
+        array of shape (dof, 2) where the lower and upper bounds of
+        the j-th joint are out[j, 0] and out[j, 1], or an array of
+        shape (dof,) for symmetric bounds [-out[j], out[j]].
+    discretization_scheme: :class:`.DiscretizationType`
+        Can be either Collocation (0) or Interpolation (1).
     """
 
-    def __init__(self, alim_func):
+    def __init__(self, alim_func, discretization_scheme=DiscretizationType.Interpolation):
         super(JointAccelerationConstraintVarying, self).__init__()
-        self.dof = alim_func(0).shape[0]
-        self._format_string = "    Varying Acceleration limit: \n"
         self.alim_func = alim_func
+        self.dof = self._eval_alim(0.0).shape[0]
+        self.set_discretization_type(discretization_scheme)
+        self._format_string = "    Varying acceleration limit\n"
         self.identical = False
 
-    def compute_constraint_params(self, path, gridpoints):
+    def _eval_alim(self, s, dof=None):
+        """Evaluate ``alim_func`` at ``s`` and return a (dof, 2) array."""
+        alim = np.array(self.alim_func(s), dtype=float)
+        if alim.ndim == 1:
+            alim = np.vstack((-alim, alim)).T
+        if alim.ndim != 2 or alim.shape[1] != 2 or (dof is not None and alim.shape[0] != dof):
+            raise ValueError(
+                "Bad acceleration limit shape at s={}: expected ({}, 2), got {}".format(
+                    s, "dof" if dof is None else dof, np.shape(self.alim_func(s))
+                )
+            )
+        if np.isnan(alim).any():
+            raise ValueError("Bad acceleration given at s={}: {}".format(s, alim))
+        if (alim[:, 0] > alim[:, 1]).any():
+            raise ValueError(
+                "Lower acceleration limit above upper limit at s={}: {}".format(s, alim)
+            )
+        return alim
+
+    def compute_constraint_params(
+        self, path: AbstractGeometricPath, gridpoints: np.ndarray, *args, **kwargs
+    ):
         if path.dof != self.dof:
             raise ValueError(
                 "Wrong dimension: constraint dof ({:d}) not equal to path dof ({:d})".format(
@@ -137,13 +164,12 @@ class JointAccelerationConstraintVarying(LinearConstraint):
         dof = path.dof
         n_grid = gridpoints.shape[0]
 
-        stacked_eyes = np.vstack((np.eye(dof), -np.eye(dof)))
-        f_vec = np.repeat(stacked_eyes[np.newaxis, :, :], n_grid, axis=0)
+        F_single = np.vstack((np.eye(dof), -np.eye(dof)))
+        F_vec = np.repeat(F_single[np.newaxis, :, :], n_grid, axis=0)
 
-        # compute accel limits over gridpoints
-        alim_grid = np.array([self.alim_func(s) for s in gridpoints])
+        alim_grid = np.array([self._eval_alim(s, dof) for s in gridpoints])
         g_vec = np.zeros((n_grid, dof * 2))
-        g_vec[:, 0:dof] = alim_grid[:, :, 1]
+        g_vec[:, :dof] = alim_grid[:, :, 1]
         g_vec[:, dof:] = -alim_grid[:, :, 0]
 
         if self.discretization_type == DiscretizationType.Collocation:
@@ -151,7 +177,7 @@ class JointAccelerationConstraintVarying(LinearConstraint):
                 ps_vec,
                 pss_vec,
                 np.zeros_like(ps_vec),
-                f_vec,
+                F_vec,
                 g_vec,
                 None,
                 None,
@@ -161,7 +187,7 @@ class JointAccelerationConstraintVarying(LinearConstraint):
                 ps_vec,
                 pss_vec,
                 np.zeros_like(ps_vec),
-                f_vec,
+                F_vec,
                 g_vec,
                 None,
                 None,

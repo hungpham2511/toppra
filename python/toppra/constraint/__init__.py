@@ -61,7 +61,7 @@ JointAccelerationConstraint
    :show-inheritance:
 
 JointAccelerationConstraintVarying
-^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 .. autoclass:: toppra.constraint.JointAccelerationConstraintVarying
    :members:
    :special-members:

@@ -10,7 +10,6 @@ import toppra.constraint as constraint
 import toppra.algorithm as algo
 import numpy as np
 import matplotlib.pyplot as plt
-import time
 
 ta.setup_logging("INFO")
 
@@ -35,25 +34,17 @@ def generate_new_problem(seed=42):
 ss, way_pts, vlims, alims = generate_new_problem()
 
 
-def vlim_func(t):
-    vlim = np.array(vlims, dtype=float)
-    if len(vlim.shape) == 1:
-        vlim = np.vstack((-np.array(vlim), np.array(vlim))).T
-    else:
-        vlim = np.array(vlim, dtype=float)
-    return vlim * abs(np.sin(2 * np.pi * t))
+def vlim_func(s):
+    """Velocity limits that are halved in the middle of the path."""
+    vlim = np.vstack((-vlims, vlims)).T
+    return vlim * (0.75 + 0.25 * np.cos(2 * np.pi * s))
 
 
-def alim_func(t):
-    """Varying acceleration limits
-    with t between 0, 1, limit is 0 at start and end
-    """
-    alim = np.array(alims, dtype=float)
-    if len(alim.shape) == 1:
-        alim = np.vstack((-np.array(alim), np.array(alim))).T
-    else:
-        alim = np.array(alim, dtype=float)
-    return alim * (0.25 + np.sin(np.pi * t))
+def alim_func(s):
+    """Acceleration limits, lowest (a quarter of the nominal limit) at
+    both ends of the path and highest in the middle."""
+    alim = np.vstack((-alims, alims)).T
+    return alim * (0.25 + np.sin(np.pi * s))
 
 
 ################################################################################
