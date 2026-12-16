@@ -6,7 +6,24 @@
 namespace toppra {
 namespace constraint {
 
-/// A Joint Acceleration Constraint class.
+/**
+\brief A Joint Acceleration Constraint class.
+
+This class implements the case of constant acceleration limits but can be
+derived to achieve varying acceleration limits. E.g.
+\code
+class LinearJointAccelerationVarying : public LinearJointAcceleration {
+public:
+  LinearJointAccelerationVarying(...) : LinearJointAcceleration (nDof) {}
+protected:
+  void computeAccelerationLimits(value_type s)
+  {
+    m_lower = ...;
+    m_upper = ...;
+  }
+};
+\endcode
+*/
 class LinearJointAcceleration : public LinearConstraint {
   public:
     LinearJointAcceleration (const Vector& lowerAlimit, const Vector& upperAlimit)
@@ -20,23 +37,31 @@ class LinearJointAcceleration : public LinearConstraint {
     virtual std::ostream& print(std::ostream& os) const;
 
   protected:
+    /**
+      \brief Constructor for derived classes with varying limits.
+
+      The limits are left to zero: they are set by
+      LinearJointAcceleration::computeAccelerationLimits at each gridpoint.
+      */
     LinearJointAcceleration (const int nDof)
       : LinearConstraint (nDof * 2, nDof, false, false, false)
-      , m_lower (nDof)
-      , m_upper (nDof)
-    {
-      check();
-    }
+      , m_lower (Vector::Zero(nDof))
+      , m_upper (Vector::Zero(nDof))
+    {}
 
     /**
-      \brief Computes the acceleration limit at time \c time.
+      \brief Computes the acceleration limits at path parameter \c s.
 
-      The result must be stored into attributes
+      It is called once per gridpoint, with the gridpoint value (the path
+      parameter, not a time). The result must be stored into attributes
       LinearJointAcceleration::m_lower and LinearJointAcceleration::m_upper.
       */
-    virtual void computeAccelerationLimits(value_type time) { (void)time; }
+    virtual void computeAccelerationLimits(value_type s) { (void)s; }
 
-    Vector m_lower, m_upper;
+    /// The lower acceleration limits
+    Vector m_lower;
+    /// The upper acceleration limits
+    Vector m_upper;
 
   private:
     void check();

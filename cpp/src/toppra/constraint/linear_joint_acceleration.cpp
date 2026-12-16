@@ -10,6 +10,8 @@ namespace constraint {
 std::ostream& LinearJointAcceleration::print (std::ostream& os) const
 {
   os << "LinearJointAcceleration\n";
+  if (!constantF())
+    return LinearConstraint::print(os) << "    Varying acceleration limits\n";
   return LinearConstraint::print(os) <<
     "    Lower acceleration limit: " << m_lower.transpose() << "\n"
     "    Upper acceleration limit: " << m_upper.transpose() << "\n";
@@ -44,7 +46,10 @@ void LinearJointAcceleration::computeParams_impl(const GeometricPath& path,
 
   assert(ndofs == path.dof());
   for (std::size_t i = 0; i < N_1; ++i) {
-    computeAccelerationLimits(times[i]);
+    if (!constantF()) {
+      computeAccelerationLimits(times[i]);
+      check();
+    }
 
     a[i] = path.eval_single(times[i], 1);
     assert(a[i].size() == ndofs);
