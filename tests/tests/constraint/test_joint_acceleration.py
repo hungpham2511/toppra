@@ -103,3 +103,106 @@ def test_wrong_dimension(accel_constraint_setup):
     )
 
 
+
+
+@pytest.fixture(name="varying_setup")
+def create_varying_setup():
+    np.random.seed(0)
+    path = ta.SplineInterpolator(np.linspace(0, 1, 5), np.random.randn(5, 3))
+    ss = np.linspace(0, 1, 21)
+    alim = np.array([[-2.0, 2.0], [-3.0, 3.0], [-1.0, 1.5]])
+    return path, ss, alim
+
+
+@pytest.mark.parametrize("disc", [constraint.DiscretizationType.Collocation,
+                                  constraint.DiscretizationType.Interpolation])
+def test_varying_constant_limits_match_constant(varying_setup, disc):
+    """Limits that do not vary give the same parameters as JointAccelerationConstraint."""
+    path, ss, alim = varying_setup
+    const = constraint.JointAccelerationConstraint(alim, disc)
+    varying = constraint.JointAccelerationConstraintVarying(lambda s: alim, disc)
+    assert not varying.identical
+    p_const = const.compute_constraint_params(path, ss)
+    p_vary = varying.compute_constraint_params(path, ss)
+    for i in range(3):  # a, b, c
+        npt.assert_allclose(p_vary[i], p_const[i])
+    F, g = p_vary[3], p_vary[4]
+    assert F.shape[0] == ss.shape[0] and g.shape[0] == ss.shape[0]
+    for k in range(ss.shape[0]):
+        npt.assert_allclose(F[k], p_const[3])
+        npt.assert_allclose(g[k], p_const[4])
+    assert p_vary[5] is None and p_vary[6] is None
+
+
+def test_varying_limits_in_g(varying_setup):
+    path, ss, alim = varying_setup
+    dof = path.dof
+    varying = constraint.JointAccelerationConstraintVarying(
+        lambda s: alim * (1 + s), constraint.DiscretizationType.Collocation)
+    _, _, _, F, g, _, _ = varying.compute_constraint_params(path, ss)
+    for k, s in enumerate(ss):
+        npt.assert_allclose(F[k], np.vstack((np.eye(dof), -np.eye(dof))))
+        npt.assert_allclose(g[k, :dof], alim[:, 1] * (1 + s))
+        npt.assert_allclose(g[k, dof:], -alim[:, 0] * (1 + s))
+
+
+def test_varying_symmetric_limits(varying_setup):
+    """A (dof,) array means symmetric limits, as for JointAccelerationConstraint."""
+    path, ss, _ = varying_setup
+    sym = np.array([1.0, 2.0, 3.0])
+    a = constraint.JointAccelerationConstraintVarying(lambda s: sym)
+    b = constraint.JointAccelerationConstraintVarying(lambda s: np.vstack((-sym, sym)).T)
+    assert a.get_dof() == 3
+    npt.assert_allclose(a.compute_constraint_params(path, ss)[4],
+                        b.compute_constraint_params(path, ss)[4])
+
+
+def test_varying_default_discretization():
+    varying = constraint.JointAccelerationConstraintVarying(lambda s: np.ones(2))
+    assert varying.get_discretization_type() == constraint.DiscretizationType.Interpolation
+
+
+@pytest.mark.parametrize("bad", [
+    lambda s: np.array([[1.0, -1.0], [-1.0, 1.0], [-1.0, 1.0]]) if s > 0.5 else np.ones(3),
+    lambda s: np.full((3, 2), np.nan) if s > 0.5 else np.ones(3),
+    lambda s: np.ones((3, 3)) if s > 0.5 else np.ones(3),
+    lambda s: np.ones(4) if s > 0.5 else np.ones(3),
+])
+def test_varying_bad_limits(varying_setup, bad):
+    path, ss, _ = varying_setup
+    varying = constraint.JointAccelerationConstraintVarying(bad)
+    with pytest.raises(ValueError):
+        varying.compute_constraint_params(path, ss)
+
+
+def test_varying_wrong_dimension(varying_setup):
+    _, _, alim = varying_setup
+    varying = constraint.JointAccelerationConstraintVarying(lambda s: alim)
+    path_wrongdim = ta.SplineInterpolator(np.linspace(0, 1, 5), np.random.randn(5, 10))
+    with pytest.raises(ValueError):
+        varying.compute_constraint_params(path_wrongdim, np.r_[0, 0.5, 1])
+
+
+def test_varying_toppra_respects_limits(varying_setup):
+    """The parametrization satisfies the varying limits at each gridpoint."""
+    path, _, alim = varying_setup
+    ss = np.linspace(0, 1, 101)
+    scale = lambda s: 1 + 2 * s
+    pc_vel = constraint.JointVelocityConstraint(np.ones(3) * 3)
+    pc_acc = constraint.JointAccelerationConstraintVarying(
+        lambda s: alim * scale(s), constraint.DiscretizationType.Collocation)
+    instance = ta.algorithm.TOPPRA([pc_vel, pc_acc], path, gridpoints=ss, solver_wrapper="seidel")
+    sdd, sd, _, _ = instance.compute_parameterization(0, 0, return_data=True)
+    assert sd is not None
+    qdd = path(ss[:-1], 1) * sdd[:, None] + path(ss[:-1], 2) * sd[:-1, None] ** 2
+    lim = np.array([alim * scale(s) for s in ss[:-1]])
+    assert np.all(qdd <= lim[:, :, 1] + 1e-6)
+    assert np.all(qdd >= lim[:, :, 0] - 1e-6)
+
+    # Limits that only grow along the path give a faster parametrization than
+    # the constant limits they start from.
+    pc_const = constraint.JointAccelerationConstraint(alim, constraint.DiscretizationType.Collocation)
+    instance0 = ta.algorithm.TOPPRA([pc_vel, pc_const], path, gridpoints=ss, solver_wrapper="seidel")
+    _, sd0, _, _ = instance0.compute_parameterization(0, 0, return_data=True)
+    assert np.all(sd >= sd0 - 1e-8)
+    assert sd.sum() > sd0.sum()
