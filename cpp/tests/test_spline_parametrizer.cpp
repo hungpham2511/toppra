@@ -22,6 +22,16 @@ public:
     std::shared_ptr<toppra::PiecewisePolyPath> path;
 };
 
+TEST_F(ParametrizeSpline, PreservesPathDimensions) {
+    const toppra::Vector gridpoints = toppra::Vector::LinSpaced(4, 0, 3);
+    const toppra::Vector vsquared = toppra::Vector::Ones(4);
+    const toppra::parametrizer::Spline trajectory(path, gridpoints, vsquared);
+    const toppra::GeometricPath& geometric_trajectory = trajectory;
+
+    EXPECT_EQ(geometric_trajectory.dof(), path->dof());
+    EXPECT_EQ(geometric_trajectory.configSize(), path->configSize());
+}
+
 TEST_F(ParametrizeSpline, BasicUsage) {
     toppra::Vector gridpoints = toppra::Vector::LinSpaced(10, 0, 3);
     toppra::Vector vsquared{10};

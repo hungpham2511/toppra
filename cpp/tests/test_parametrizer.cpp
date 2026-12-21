@@ -7,6 +7,26 @@
 
 #define TEST_PRECISION 1e-3
 
+namespace {
+
+class ConstantQuaternionPath : public toppra::GeometricPath {
+ public:
+  ConstantQuaternionPath() : GeometricPath(4, 3) {}
+
+  toppra::Vector eval_single(toppra::value_type, int order = 0) const override {
+    if (order == 0) {
+      toppra::Vector configuration(4);
+      configuration << 0, 0, 0, 1;
+      return configuration;
+    }
+    return toppra::Vector::Zero(3);
+  }
+
+  toppra::Bound pathInterval() const override { return toppra::Bound{0, 1}; }
+};
+
+}
+
 class ParametrizeConstAccel : public testing::Test {
  public:
   ParametrizeConstAccel() {
@@ -27,6 +47,28 @@ class ParametrizeConstAccel : public testing::Test {
   };
   std::shared_ptr<toppra::PiecewisePolyPath> path;
 };
+
+TEST_F(ParametrizeConstAccel, PreservesPathDimensions) {
+  const toppra::Vector gridpoints = toppra::Vector::LinSpaced(4, 0, 3);
+  const toppra::Vector vsquared = toppra::Vector::Ones(4);
+  const toppra::parametrizer::ConstAccel trajectory(path, gridpoints, vsquared);
+  const toppra::GeometricPath& geometric_trajectory = trajectory;
+
+  EXPECT_EQ(geometric_trajectory.dof(), path->dof());
+  EXPECT_EQ(geometric_trajectory.configSize(), path->configSize());
+}
+
+TEST(ParametrizerDimensions, DistinguishesConfigurationSizeFromDof) {
+  auto path = std::make_shared<ConstantQuaternionPath>();
+  const toppra::Vector gridpoints = toppra::Vector::LinSpaced(3, 0, 1);
+  const toppra::Vector vsquared = toppra::Vector::Ones(3);
+  const toppra::parametrizer::ConstAccel trajectory(path, gridpoints, vsquared);
+
+  EXPECT_EQ(trajectory.dof(), 3);
+  EXPECT_EQ(trajectory.configSize(), 4);
+  EXPECT_EQ(trajectory.eval_single(0.5).size(), 4);
+  EXPECT_EQ(trajectory.eval_single(0.5, 1).size(), 3);
+}
 
 TEST_F(ParametrizeConstAccel, Basic) {
   toppra::Vector gridpoints = toppra::Vector::LinSpaced(10, 0, 3);
