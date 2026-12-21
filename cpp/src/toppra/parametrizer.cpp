@@ -6,7 +6,9 @@ namespace toppra {
 
 Parametrizer::Parametrizer(GeometricPathPtr path, const Vector& gridpoints,
                            const Vector& vsquared)
-    : m_path(path), m_gridpoints(gridpoints) {
+    : GeometricPath(path->configSize(), path->dof()),
+      m_path(path),
+      m_gridpoints(gridpoints) {
   assert(gridpoints.size() == vsquared.size());
   m_vs.resize(vsquared.size());
   for (std::size_t i = 0; i < gridpoints.size(); i++) {

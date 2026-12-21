@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- [cpp] Initialize parametrizer dimensions from the input path, including distinct configuration sizes and degrees of freedom (#231)
+
 ## 0.6.11 (November 2 2026)
 
 - [cpp] ConstAccel uses the segment that starts at a gridpoint when evaluated at the gridpoint's time (#230)
