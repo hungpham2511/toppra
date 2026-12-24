@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- [python] Reachable sets: use the step size of the current stage, fixing wrong results on non-uniform gridpoints
+
 ## 0.6.11 (November 2 2026)
 
 - [cpp] ConstAccel uses the segment that starts at a gridpoint when evaluated at the gridpoint's time (#230)
