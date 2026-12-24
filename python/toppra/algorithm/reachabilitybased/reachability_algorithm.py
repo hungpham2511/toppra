@@ -382,7 +382,7 @@ class ReachabilityAlgorithm(ParameterizationAlgorithm):
             return res
         nV = self.solver_wrapper.get_no_vars()
         g_upper = np.zeros(nV)
-        deltas = self.solver_wrapper.get_deltas()[i - 1]
+        deltas = self.solver_wrapper.get_deltas()[i]
         g_upper[0] = -2 * deltas
         g_upper[1] = -1
 
